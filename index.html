@@ -33,15 +33,15 @@
 </head>
 <body class="min-h-screen flex items-center justify-center p-4">
 
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-6 md:p-8 relative">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-4 md:p-8 relative">
         
         <!-- Header & Settings -->
-        <div class="flex justify-between items-start mb-6">
+        <div class="flex justify-between items-start mb-4 md:mb-6">
             <div class="flex-1 text-center pl-8">
-                <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mb-2">Voice Calculator</h1>
-                <p id="hintText" class="text-gray-500 text-sm">အင်္ဂလိပ်လို အသံဖြင့် တွက်ချက်နိုင်ပါသည် <br> <span class="text-xs">(ဥပမာ: "Forty five plus ten equals")</span></p>
+                <h1 class="text-xl md:text-3xl font-bold text-gray-800 mb-1 md:mb-2">Voice Calculator</h1>
+                <p id="hintText" class="text-gray-500 text-xs md:text-sm">အင်္ဂလိပ်လို အသံဖြင့် တွက်ချက်နိုင်ပါသည်</p>
             </div>
-            <div class="flex flex-col items-end space-y-3">
+            <div class="flex flex-col items-end space-y-2 md:space-y-3">
                 <div class="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg">
                     <button id="langEnBtn" class="px-3 py-1 rounded-md bg-white shadow text-sm font-bold text-blue-600 transition-all">EN</button>
                     <button id="langMmBtn" class="px-3 py-1 rounded-md text-sm font-bold text-gray-500 hover:text-gray-700 transition-all">MM</button>
@@ -53,20 +53,18 @@
         </div>
 
         <!-- Status Indicator -->
-        <div id="statusText" class="text-center text-sm font-medium text-gray-500 mb-6 h-5">
-            စတင်ရန် အစိမ်းရောင် မိုက်ခရိုဖုန်းကို နှိပ်ပါ။
-        </div>
+        <div id="statusText" class="text-center text-sm font-medium text-gray-500 mb-4 md:mb-6 h-5"></div>
 
         <!-- Microphone Button (Main Calculator) -->
-        <div class="flex justify-center mb-8">
-            <button id="micBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white rounded-full w-20 h-20 flex items-center justify-center text-3xl transition-all duration-300 shadow-lg">
+        <div class="flex justify-center mb-6 md:mb-8">
+            <button id="micBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white rounded-full w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-2xl md:text-3xl transition-all duration-300 shadow-lg">
                 <i class="fas fa-microphone"></i>
             </button>
         </div>
 
         <!-- Text Area (Display) -->
         <div class="relative">
-            <textarea id="resultText" class="w-full h-48 p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none text-2xl md:text-3xl leading-relaxed text-gray-800 placeholder-gray-400 font-mono text-right" placeholder="0"></textarea>
+            <textarea id="resultText" class="w-full h-40 md:h-48 p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none text-xl md:text-3xl leading-relaxed text-gray-800 placeholder-gray-400 font-mono text-right" placeholder="0"></textarea>
             
             <!-- Action Buttons -->
             <div class="absolute bottom-4 left-4 flex space-x-2">
@@ -214,7 +212,7 @@
                     langEnBtn.classList.remove('text-gray-500');
                     langMmBtn.classList.remove('bg-white', 'shadow', 'text-blue-600');
                     langMmBtn.classList.add('text-gray-500');
-                    hintText.innerHTML = 'အင်္ဂလိပ်လို အသံဖြင့် တွက်ချက်နိုင်ပါသည် <br> <span class="text-xs">(ဥပမာ: "Forty five plus ten equals")</span>';
+                    hintText.innerHTML = 'အင်္ဂလိပ်လို အသံဖြင့် တွက်ချက်နိုင်ပါသည်';
                     if (recognition) recognition.lang = 'en-US';
                     trainingSteps = trainingStepsEN;
                 } else {
@@ -222,7 +220,7 @@
                     langMmBtn.classList.remove('text-gray-500');
                     langEnBtn.classList.remove('bg-white', 'shadow', 'text-blue-600');
                     langEnBtn.classList.add('text-gray-500');
-                    hintText.innerHTML = 'မြန်မာလို အသံဖြင့် တွက်ချက်နိုင်ပါသည် <br> <span class="text-xs">(ဥပမာ: "လေးဆယ့်ငါး အပေါင်း ဆယ် ညီမျှခြင်း")</span>';
+                    hintText.innerHTML = 'မြန်မာလို အသံဖြင့် တွက်ချက်နိုင်ပါသည်';
                     if (recognition) recognition.lang = 'my-MM';
                     trainingSteps = trainingStepsMM;
                 }
@@ -534,7 +532,7 @@
                 micBtn.classList.add('bg-emerald-500', 'hover:bg-emerald-600');
                 micBtn.classList.remove('bg-red-500', 'hover:bg-red-600', 'mic-active');
                 micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
-                statusText.textContent = "စတင်ရန် အစိမ်းရောင် မိုက်ခရိုဖုန်းကို နှိပ်ပါ။";
+                statusText.textContent = "";
                 statusText.classList.remove('text-red-500');
             }
 
