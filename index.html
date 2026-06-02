@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>အသံဖြင့် ဂဏန်းတွက်စက် (Voice Calculator)</title>
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome for Icons -->
@@ -162,6 +164,11 @@
             let finalTranscript = '';
             let currentLang = 'en';
 
+            // --- Regular Expression ကို လုံခြုံစွာ အသုံးပြုရန် Function ---
+            function escapeRegExp(string) {
+                return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            }
+
             // --- Voice Training Logic (Updated with Numbers) ---
             const trainingStepsEN = [
                 { word: 'Zero', symbol: '0' },
@@ -200,9 +207,18 @@
             let trainingSteps = trainingStepsEN;
             let currentTrainStep = 0;
             
-            // LocalStorage မှ သင်မှတ်သားထားသော လေယူလေသိမ်းများကို ဆွဲထုတ်မည် (EN နှင့် MM သီးသန့်ခွဲထားပါသည်)
-            let customVoiceDict = JSON.parse(localStorage.getItem('myVoiceDictV2')) || { en: {}, mm: {} };
-            if(!customVoiceDict.en) customVoiceDict = { en: {}, mm: {} };
+            // LocalStorage မှ သင်မှတ်သားထားသော လေယူလေသိမ်းများကို ဆွဲထုတ်မည် (လုံခြုံရေး အဆင့်မြှင့်ထားသည်)
+            let customVoiceDict;
+            try {
+                customVoiceDict = JSON.parse(localStorage.getItem('myVoiceDictV2'));
+                if (!customVoiceDict || typeof customVoiceDict !== 'object') {
+                    customVoiceDict = { en: {}, mm: {} };
+                }
+            } catch (e) {
+                customVoiceDict = { en: {}, mm: {} };
+            }
+            if (!customVoiceDict.en) customVoiceDict.en = {};
+            if (!customVoiceDict.mm) customVoiceDict.mm = {};
 
             // Language Toggle Switch
             function switchLanguage(lang) {
@@ -321,11 +337,11 @@
                 for (const word of sortedCustomKeys) {
                     const symbol = currentCustomDict[word];
                     if (currentLang === 'en') {
-                        const regex = new RegExp('\\b' + word + '\\b', 'gi');
+                        const regex = new RegExp('\\b' + escapeRegExp(word) + '\\b', 'gi');
                         result = result.replace(regex, symbol);
                     } else {
                         // မြန်မာစာအတွက် word boundary ဖယ်ထားသည်
-                        const regex = new RegExp(word, 'gi');
+                        const regex = new RegExp(escapeRegExp(word), 'gi');
                         result = result.replace(regex, symbol);
                     }
                 }
@@ -384,9 +400,9 @@
                     const digit = calcMap[word];
                     let regex;
                     if (currentLang === 'en') {
-                        regex = new RegExp('\\b' + word + '\\b', 'gi');
+                        regex = new RegExp('\\b' + escapeRegExp(word) + '\\b', 'gi');
                     } else {
-                        regex = new RegExp(word, 'gi');
+                        regex = new RegExp(escapeRegExp(word), 'gi');
                     }
                     result = result.replace(regex, digit);
                 }
@@ -556,7 +572,11 @@
                     if(finalTranscript.length > 0 && !finalTranscript.endsWith('\n\n') && !finalTranscript.endsWith(' ')) {
                          finalTranscript += ' ';
                     }
-                    recognition.start();
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        console.error("Mic start error", e);
+                    }
                 }
             });
 
@@ -566,7 +586,11 @@
                     recognition.stop();
                 } else {
                     isTrainingMode = true;
-                    recognition.start();
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        console.error("Mic start error", e);
+                    }
                 }
             });
 
