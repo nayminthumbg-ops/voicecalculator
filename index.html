@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>အသံဖြင့် ဂဏန်းတွက်စက် (Voice Calculator)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Padauk', 'Pyidaungsu', 'Myanmar Text', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .mic-active {
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); } 
+            70% { box-shadow: 0 0 0 15px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .training-mic-active {
+            animation: pulse-blue 1.5s infinite;
+        }
+        @keyframes pulse-blue {
+            0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); } 
+            70% { box-shadow: 0 0 0 15px rgba(59, 130, 246, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl p-6 md:p-8 relative">
+        
+        <!-- Header & Settings -->
+        <div class="flex justify-between items-start mb-6">
+            <div class="flex-1 text-center pl-8">
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-800 mb-2">Voice Calculator</h1>
+                <p id="hintText" class="text-gray-500 text-sm">အင်္ဂလိပ်လို အသံဖြင့် တွက်ချက်နိုင်ပါသည် <br> <span class="text-xs">(ဥပမာ: "Forty five plus ten equals")</span></p>
+            </div>
+            <div class="flex flex-col items-end space-y-3">
+                <div class="flex items-center space-x-1 bg-gray-100 p-1 rounded-lg">
+                    <button id="langEnBtn" class="px-3 py-1 rounded-md bg-white shadow text-sm font-bold text-blue-600 transition-all">EN</button>
+                    <button id="langMmBtn" class="px-3 py-1 rounded-md text-sm font-bold text-gray-500 hover:text-gray-700 transition-all">MM</button>
+                </div>
+                <button id="openTrainBtn" class="text-gray-400 hover:text-blue-500 transition-colors bg-gray-100 px-3 py-1 rounded-lg text-sm font-bold flex items-center space-x-2" title="အသံလေ့ကျင့်ရန် (Voice Training)">
+                    <i class="fas fa-cog"></i> <span>Setup</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Status Indicator -->
+        <div id="statusText" class="text-center text-sm font-medium text-gray-500 mb-6 h-5">
+            စတင်ရန် အစိမ်းရောင် မိုက်ခရိုဖုန်းကို နှိပ်ပါ။
+        </div>
+
+        <!-- Microphone Button (Main Calculator) -->
+        <div class="flex justify-center mb-8">
+            <button id="micBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white rounded-full w-20 h-20 flex items-center justify-center text-3xl transition-all duration-300 shadow-lg">
+                <i class="fas fa-microphone"></i>
+            </button>
+        </div>
+
+        <!-- Text Area (Display) -->
+        <div class="relative">
+            <textarea id="resultText" class="w-full h-48 p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:border-transparent resize-none text-2xl md:text-3xl leading-relaxed text-gray-800 placeholder-gray-400 font-mono text-right" placeholder="0"></textarea>
+            
+            <!-- Action Buttons -->
+            <div class="absolute bottom-4 left-4 flex space-x-2">
+                <button id="calcBtn" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center" title="တွက်ချက်မည်">
+                    <i class="fas fa-equals mr-2"></i> တွက်မည်
+                </button>
+            </div>
+            
+            <div class="absolute bottom-4 right-4 flex space-x-2">
+                <button id="copyBtn" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center">
+                    <i class="far fa-copy"></i>
+                </button>
+                <button id="clearBtn" class="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors flex items-center">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="browserWarning" class="hidden mt-4 p-4 bg-yellow-50 text-yellow-800 rounded-lg text-sm text-center">
+            <i class="fas fa-exclamation-triangle mr-2"></i> သင့် Browser သည် Web Speech API ကို မထောက်ပံ့ပါ။ ကျေးဇူးပြု၍ Google Chrome ကို အသုံးပြုပါ။
+        </div>
+    </div>
+
+    <!-- Voice Training Modal -->
+    <div id="trainingModal" class="fixed inset-0 bg-black/60 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl p-6 w-full max-w-md shadow-2xl transform transition-all">
+            <div class="text-center">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-blue-100 text-blue-500 mb-4">
+                    <i class="fas fa-graduation-cap text-xl"></i>
+                </div>
+                <h2 class="text-xl font-bold text-gray-800 mb-2">အသံလေ့ကျင့်ရန် (Voice Setup)</h2>
+                <p class="text-sm text-gray-500 mb-6">သင့်လေယူလေသိမ်းကို App မှ မှတ်သားထားမည်ဖြစ်ပါသည်။</p>
+                
+                <!-- Training Progress -->
+                <div class="flex justify-center flex-wrap gap-1.5 mb-6" id="trainingProgress">
+                    <!-- Dots will be generated here -->
+                </div>
+
+                <div class="bg-gray-50 rounded-xl p-6 mb-6">
+                    <p class="text-gray-500 text-sm mb-2">ကျေးဇူးပြု၍ အောက်ပါ စကားလုံးကို ပြောပါ:</p>
+                    <p id="trainTarget" class="text-3xl font-bold text-blue-600 mb-2">Plus (+)</p>
+                    <p id="trainStatus" class="text-xs text-gray-400 h-4">မိုက်ခလုတ်ကို နှိပ်ပြီး ပြောပါ</p>
+                </div>
+
+                <button id="trainMicBtn" class="bg-blue-500 hover:bg-blue-600 text-white rounded-full w-16 h-16 flex items-center justify-center text-2xl mx-auto transition-all duration-300 shadow-md mb-4">
+                    <i class="fas fa-microphone"></i>
+                </button>
+
+                <p id="trainResult" class="text-sm font-medium text-emerald-600 h-5 mb-6"></p>
+
+                <div class="flex justify-between border-t pt-4">
+                    <button id="trainSkipBtn" class="px-4 py-2 text-sm text-gray-500 hover:text-gray-700 font-medium">ကျော်မည် (Skip)</button>
+                    <button id="trainCloseBtn" class="px-4 py-2 text-sm text-red-500 hover:text-red-700 font-medium">ပိတ်မည် (Close)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Box -->
+    <div id="messageBox" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        ကူးယူပြီးပါပြီ။
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Main UI Elements
+            const micBtn = document.getElementById('micBtn');
+            const resultText = document.getElementById('resultText');
+            const statusText = document.getElementById('statusText');
+            const copyBtn = document.getElementById('copyBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const calcBtn = document.getElementById('calcBtn');
+            const browserWarning = document.getElementById('browserWarning');
+            const messageBox = document.getElementById('messageBox');
+            
+            // Training UI Elements
+            const openTrainBtn = document.getElementById('openTrainBtn');
+            const trainingModal = document.getElementById('trainingModal');
+            const trainMicBtn = document.getElementById('trainMicBtn');
+            const trainTarget = document.getElementById('trainTarget');
+            const trainStatus = document.getElementById('trainStatus');
+            const trainResult = document.getElementById('trainResult');
+            const trainSkipBtn = document.getElementById('trainSkipBtn');
+            const trainCloseBtn = document.getElementById('trainCloseBtn');
+            const trainingProgress = document.getElementById('trainingProgress');
+
+            // Language Toggle Elements
+            const langEnBtn = document.getElementById('langEnBtn');
+            const langMmBtn = document.getElementById('langMmBtn');
+            const hintText = document.getElementById('hintText');
+
+            let isRecording = false;
+            let isTrainingMode = false;
+            let recognition;
+            let finalTranscript = '';
+            let currentLang = 'en';
+
+            // --- Voice Training Logic (Updated with Numbers) ---
+            const trainingStepsEN = [
+                { word: 'Zero', symbol: '0' },
+                { word: 'One', symbol: '1' },
+                { word: 'Two', symbol: '2' },
+                { word: 'Three', symbol: '3' },
+                { word: 'Four', symbol: '4' },
+                { word: 'Five', symbol: '5' },
+                { word: 'Six', symbol: '6' },
+                { word: 'Seven', symbol: '7' },
+                { word: 'Eight', symbol: '8' },
+                { word: 'Nine', symbol: '9' },
+                { word: 'Plus', symbol: '+' },
+                { word: 'Minus', symbol: '-' },
+                { word: 'Times / Multiply', symbol: '*' },
+                { word: 'Divide', symbol: '/' },
+                { word: 'Equal', symbol: '=' }
+            ];
+            const trainingStepsMM = [
+                { word: 'သုည', symbol: '0' },
+                { word: 'တစ်', symbol: '1' },
+                { word: 'နှစ်', symbol: '2' },
+                { word: 'သုံး', symbol: '3' },
+                { word: 'လေး', symbol: '4' },
+                { word: 'ငါး', symbol: '5' },
+                { word: 'ခြောက်', symbol: '6' },
+                { word: 'ခုနစ်', symbol: '7' },
+                { word: 'ရှစ်', symbol: '8' },
+                { word: 'ကိုး', symbol: '9' },
+                { word: 'အပေါင်း', symbol: '+' },
+                { word: 'အနုတ်', symbol: '-' },
+                { word: 'အမြှောက်', symbol: '*' },
+                { word: 'အစား', symbol: '/' },
+                { word: 'ညီမျှခြင်း', symbol: '=' }
+            ];
+            let trainingSteps = trainingStepsEN;
+            let currentTrainStep = 0;
+            
+            // LocalStorage မှ သင်မှတ်သားထားသော လေယူလေသိမ်းများကို ဆွဲထုတ်မည် (EN နှင့် MM သီးသန့်ခွဲထားပါသည်)
+            let customVoiceDict = JSON.parse(localStorage.getItem('myVoiceDictV2')) || { en: {}, mm: {} };
+            if(!customVoiceDict.en) customVoiceDict = { en: {}, mm: {} };
+
+            // Language Toggle Switch
+            function switchLanguage(lang) {
+                currentLang = lang;
+                if (lang === 'en') {
+                    langEnBtn.classList.add('bg-white', 'shadow', 'text-blue-600');
+                    langEnBtn.classList.remove('text-gray-500');
+                    langMmBtn.classList.remove('bg-white', 'shadow', 'text-blue-600');
+                    langMmBtn.classList.add('text-gray-500');
+                    hintText.innerHTML = 'အင်္ဂလိပ်လို အသံဖြင့် တွက်ချက်နိုင်ပါသည် <br> <span class="text-xs">(ဥပမာ: "Forty five plus ten equals")</span>';
+                    if (recognition) recognition.lang = 'en-US';
+                    trainingSteps = trainingStepsEN;
+                } else {
+                    langMmBtn.classList.add('bg-white', 'shadow', 'text-blue-600');
+                    langMmBtn.classList.remove('text-gray-500');
+                    langEnBtn.classList.remove('bg-white', 'shadow', 'text-blue-600');
+                    langEnBtn.classList.add('text-gray-500');
+                    hintText.innerHTML = 'မြန်မာလို အသံဖြင့် တွက်ချက်နိုင်ပါသည် <br> <span class="text-xs">(ဥပမာ: "လေးဆယ့်ငါး အပေါင်း ဆယ် ညီမျှခြင်း")</span>';
+                    if (recognition) recognition.lang = 'my-MM';
+                    trainingSteps = trainingStepsMM;
+                }
+                if (isRecording) {
+                    recognition.stop();
+                }
+            }
+
+            langEnBtn.addEventListener('click', () => switchLanguage('en'));
+            langMmBtn.addEventListener('click', () => switchLanguage('mm'));
+
+            function renderTrainingProgress() {
+                trainingProgress.innerHTML = '';
+                trainingSteps.forEach((_, index) => {
+                    const dot = document.createElement('div');
+                    dot.className = `w-2 h-2 rounded-full ${index === currentTrainStep ? 'bg-blue-600' : (index < currentTrainStep ? 'bg-emerald-400' : 'bg-gray-200')}`;
+                    trainingProgress.appendChild(dot);
+                });
+            }
+
+            function startTrainingSession() {
+                isTrainingMode = true;
+                currentTrainStep = 0;
+                trainingModal.classList.remove('hidden');
+                updateTrainingUI();
+            }
+
+            function updateTrainingUI() {
+                if (currentTrainStep >= trainingSteps.length) {
+                    // Training ပြီးဆုံးသွားပါပြီ
+                    trainTarget.textContent = "ပြီးဆုံးပါပြီ 🎉";
+                    trainTarget.classList.replace('text-blue-600', 'text-emerald-600');
+                    trainStatus.textContent = "သင့်လေယူလေသိမ်းများကို မှတ်သားထားပါပြီ။";
+                    trainMicBtn.classList.add('hidden');
+                    trainSkipBtn.classList.add('hidden');
+                    trainCloseBtn.textContent = "အိုကေ (Done)";
+                    trainCloseBtn.classList.replace('text-red-500', 'text-blue-500');
+                    renderTrainingProgress();
+                    return;
+                }
+                
+                trainTarget.textContent = `${trainingSteps[currentTrainStep].word} (${trainingSteps[currentTrainStep].symbol})`;
+                trainTarget.classList.replace('text-emerald-600', 'text-blue-600');
+                trainStatus.textContent = "မိုက်ခလုတ်ကို နှိပ်ပြီး ပြောပါ";
+                trainResult.textContent = "";
+                trainMicBtn.classList.remove('hidden');
+                trainSkipBtn.classList.remove('hidden');
+                trainCloseBtn.textContent = "ပိတ်မည် (Close)";
+                trainCloseBtn.classList.replace('text-blue-500', 'text-red-500');
+                renderTrainingProgress();
+            }
+
+            function closeTrainingSession() {
+                isTrainingMode = false;
+                trainingModal.classList.add('hidden');
+                if (isRecording) {
+                    recognition.stop();
+                }
+                resetTrainingMicUI();
+            }
+
+            openTrainBtn.addEventListener('click', startTrainingSession);
+            trainCloseBtn.addEventListener('click', closeTrainingSession);
+            trainSkipBtn.addEventListener('click', () => {
+                currentTrainStep++;
+                if(isRecording) recognition.stop();
+                updateTrainingUI();
+            });
+
+            // --- Speech Recognition Setup ---
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+            if (!SpeechRecognition) {
+                browserWarning.classList.remove('hidden');
+                micBtn.disabled = true;
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'en-US'; 
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            // စကားလုံးများကို သင်္ကေတပြောင်းပေးမည့် Function (Custom Dictionary ပါဝင်သည်)
+            function formatCalculatorText(text) {
+                let result = text.toLowerCase();
+                
+                if (currentLang === 'mm') {
+                    // မြန်မာလို အသံဖမ်းသည့်အခါ ကြားထဲတွင် Space များ ဝင်လာတတ်သဖြင့် အားလုံးကို အရင်ဖယ်ရှားမည် 
+                    // (ဥပမာ "အ ပေါင်း" -> "အပေါင်း", "၁ ၂ ၃" -> "၁၂၃")
+                    result = result.replace(/\s+/g, '');
+                    result = result.replace(/၁ည/g, '0'); // '၁ည' အမှားပြင်ခြင်း
+                }
+
+                // ၁။ User ကိုယ်တိုင် Train ထားသော စကားလုံးများ (Custom Dictionary) ကို အရင်ဦးစားပေး စစ်ဆေးမည်
+                let currentCustomDict = customVoiceDict[currentLang];
+                const sortedCustomKeys = Object.keys(currentCustomDict).sort((a, b) => b.length - a.length);
+                for (const word of sortedCustomKeys) {
+                    const symbol = currentCustomDict[word];
+                    if (currentLang === 'en') {
+                        const regex = new RegExp('\\b' + word + '\\b', 'gi');
+                        result = result.replace(regex, symbol);
+                    } else {
+                        // မြန်မာစာအတွက် word boundary ဖယ်ထားသည်
+                        const regex = new RegExp(word, 'gi');
+                        result = result.replace(regex, symbol);
+                    }
+                }
+
+                // ၂။ ပုံမှန် အမှားများပြန့်တတ်သော စကားလုံးများ
+                let calcMap = {};
+                if (currentLang === 'en') {
+                    calcMap = {
+                        'zero': '0', 'oh': '0',
+                        'one': '1', 'won': '1', 'want': '1', 'wun': '1', 'on': '1',
+                        'two': '2', 'to': '2', 'too': '2',
+                        'three': '3', 'tree': '3', 'free': '3',
+                        'four': '4', 'for': '4', 'fall': '4',
+                        'five': '5', 'fine': '5', 'fight': '5', 'file': '5', 'fife': '5', 'pipe': '5', 'hide': '5',
+                        'six': '6', 'sick': '6', 'sicks': '6',
+                        'seven': '7', 'sevan': '7',
+                        'eight': '8', 'ate': '8',
+                        'nine': '9', 'night': '9', 'line': '9',
+                        'ten': '10', 'then': '10',
+                        'plus': '+', 'add': '+', 'and': '+', 'class': '+', 'pass': '+', 'blush': '+',
+                        'minus': '-', 'subtract': '-', 'minors': '-', 'miner': '-', 'myness': '-',
+                        'times': '*', 'multiply': '*', 'multiplied by': '*', 'time': '*', 'tie': '*', 'types': '*',
+                        'divide': '/', 'divided by': '/', 'over': '/', 'device': '/', 'divine': '/',
+                        'equal': '=', 'equals': '=', 'ego': '=', 'eagle': '='
+                    };
+                } else {
+                    calcMap = {
+                        // Numbers
+                        'သုံည': '0', 'သုည': '0', 'ည': '0', 'ဝ': '0', '၀': '0', '0': '0',
+                        'တစ်': '1', 'တပ်': '1', '၁': '1', '1': '1',
+                        'နှစ်': '2', 'နစ်': '2', 'နှစ': '2', '၂': '2', '2': '2',
+                        'သုံး': '3', 'သုံ': '3', '၃': '3', '3': '3',
+                        'လေး': '4', 'လေ': '4', '၄': '4', '4': '4',
+                        'ငါး': '5', 'ငါ': '5', '၅': '5', '5': '5',
+                        'ခြောက်': '6', 'ချောက်': '6', '၆': '6', '6': '6',
+                        'ခုနစ်': '7', 'ခုနှစ်': '7', 'ခွန်': '7', '၇': '7', '7': '7',
+                        'ရှစ်': '8', 'ရစ်': '8', 'အစ်': '8', '၈': '8', '8': '8',
+                        'ကိုး': '9', 'ကို': '9', '၉': '9', '9': '9',
+                        'ဆယ်': '10', 'ဆဲ': '10', 'ဆယ့်': '',
+                        
+                        // Operators (မြန်မာအသံထွက် ကွဲလွဲမှုအားလုံးကို ထည့်သွင်းထားပါသည်)
+                        'အပေါင်း': '+', 'ပေါင်း': '+', 'အပေါင်': '+', 'ပေါင်': '+', 'plus': '+',
+                        'အနှုတ်': '-', 'နှုတ်': '-', 'အနုတ်': '-', 'နုတ်': '-', 'minus': '-',
+                        'အမြှောက်': '*', 'အမြောက်': '*', 'မြှောက်': '*', 'မြောက်': '*', 'အိမ်မြှောက်': '*', 'အိမ်မြောက်': '*', 'times': '*',
+                        'အစား': '/', 'စား': '/', 'အစာ': '/', 'အဆာ': '/', 'divide': '/',
+                        'ညီမျှခြင်း': '=', 'ညီမျှ': '=', 'ညီ': '=', 'မျှခြင်း': '=', 'မျှ': '=', 'ရလဒ်': '=', 'အဖြေ': '=', 'equal': '=', 'equals': '=',
+                        
+                        // ဖြည့်စွက် အင်္ဂလိပ်အသံထွက်များ (မြန်မာ Mode တွင် ရောပြောမိပါက)
+                        'ဝမ်း': '1', 'တူး': '2', 'သရီး': '3', 'ဖိုး': '4', 'ဖိုက်': '5', 'ဆစ်': '6', 'ဆဲဗင်း': '7', 'အိတ်': '8', 'နိုင်း': '9', 'တန်း': '10', 'ဇီးရိုး': '0',
+                        'ပလပ်စ်': '+', 'မိုင်းနပ်စ်': '-', 'တိုင်းမ်': '*', 'ဒီဗိုက်': '/', 'အီကွဲ': '='
+                    };
+                }
+                
+                const sortedKeys = Object.keys(calcMap).sort((a, b) => b.length - a.length);
+                for (const word of sortedKeys) {
+                    const digit = calcMap[word];
+                    let regex;
+                    if (currentLang === 'en') {
+                        regex = new RegExp('\\b' + word + '\\b', 'gi');
+                    } else {
+                        regex = new RegExp(word, 'gi');
+                    }
+                    result = result.replace(regex, digit);
+                }
+
+                // ၃။ ဂဏန်းနှင့် သင်္ကေတများ မှလွဲ၍ ဖယ်ရှားမည်
+                result = result.replace(/[^0-9+\-*/.=]/g, '');
+                return result;
+            }
+
+            recognition.onstart = () => {
+                isRecording = true;
+                if (isTrainingMode) {
+                    trainMicBtn.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                    trainMicBtn.classList.add('bg-red-500', 'hover:bg-red-600', 'training-mic-active');
+                    trainMicBtn.innerHTML = '<i class="fas fa-stop"></i>';
+                    trainStatus.textContent = "နားထောင်နေပါသည်...";
+                    trainResult.textContent = "";
+                } else {
+                    micBtn.classList.remove('bg-emerald-500', 'hover:bg-emerald-600');
+                    micBtn.classList.add('bg-red-500', 'hover:bg-red-600', 'mic-active');
+                    micBtn.innerHTML = '<i class="fas fa-stop"></i>';
+                    statusText.textContent = "Listening... ပြောပါ";
+                    statusText.classList.add('text-red-500');
+                }
+            };
+
+            recognition.onresult = (event) => {
+                let interimTranscript = '';
+                let currentFinal = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    if (event.results[i].isFinal) {
+                        currentFinal += event.results[i][0].transcript + ' ';
+                    } else {
+                        interimTranscript += event.results[i][0].transcript;
+                    }
+                }
+
+                // --- Training Mode Logic ---
+                if (isTrainingMode) {
+                    if (currentFinal.trim() !== '') {
+                        let heardWord = currentFinal.toLowerCase();
+                        if (currentLang === 'mm') {
+                            // မြန်မာ Training တွင်လည်း Space များကို ဖယ်ရှားပြီးမှ မှတ်သားမည်
+                            heardWord = heardWord.replace(/\s+/g, '');
+                        } else {
+                            heardWord = heardWord.trim();
+                        }
+                        
+                        if (heardWord === '') return;
+                        
+                        let targetSymbol = trainingSteps[currentTrainStep].symbol;
+                        
+                        let currentDict = customVoiceDict[currentLang];
+                        
+                        // အသစ်ယူလျှင် အဟောင်း (Symbol တူသည်များ) ကို ဖျက်မည် (Override)
+                        for (let key in currentDict) {
+                            if (currentDict[key] === targetSymbol) {
+                                delete currentDict[key];
+                            }
+                        }
+                        
+                        // Custom Dictionary ထဲသို့ မှတ်သားခြင်း
+                        currentDict[heardWord] = targetSymbol;
+                        localStorage.setItem('myVoiceDictV2', JSON.stringify(customVoiceDict));
+
+                        trainResult.textContent = `"${heardWord}" ကို ${targetSymbol} ဟု မှတ်သားလိုက်ပါပြီ။`;
+                        
+                        // Next step
+                        currentTrainStep++;
+                        recognition.stop(); // Stop recording for this step
+                        setTimeout(updateTrainingUI, 1500); // UI ကို ခဏနေမှ ပြောင်းမည်
+                    }
+                    return; // Calculator အပိုင်းသို့ မသွားရန်
+                }
+
+                // --- Main Calculator Logic ---
+                if (currentFinal) {
+                    finalTranscript += formatCalculatorText(currentFinal);
+                }
+                let displayInterim = formatCalculatorText(interimTranscript);
+
+                let parts = (finalTranscript + displayInterim).split('\n\n');
+                let currentLine = parts.pop() || ''; 
+                let history = parts.length > 0 ? parts.join('\n\n') + '\n\n' : '';
+
+                // Equal (=) ပါလာပါက တွက်ချက်ခြင်း
+                if (currentLine.includes('=')) {
+                    let expParts = currentLine.split('=');
+                    let expression = expParts[0].replace(/[^0-9+\-*/.]/g, '');
+                    
+                    if (expression.length > 0) {
+                        try {
+                            let cleanExp = expression.replace(/[+\-*/.]$/, '');
+                            let answer = eval(cleanExp);
+                            let formattedAnswer = Number.isInteger(answer) ? answer : parseFloat(answer.toFixed(4));
+                            
+                            let readableExp = cleanExp.replace(/([+\-*/])/g, ' $1 '); 
+                            currentLine = `${readableExp} = ${formattedAnswer}`;
+
+                            let finalParts = finalTranscript.split('\n\n');
+                            let finalCurrentLine = finalParts.pop() || '';
+                            if (finalCurrentLine.includes('=')) {
+                                finalTranscript = history + currentLine + '\n\n'; 
+                                resultText.value = finalTranscript;
+                                resultText.scrollTop = resultText.scrollHeight;
+                                recognition.stop(); // အဖြေထွက်သည်နှင့် မိုက်ပိတ်ပြီး Ready ဖြစ်စေရန်
+                                return;
+                            }
+                        } catch (e) {
+                            console.error("Evaluation Error", e);
+                        }
+                    }
+                } else {
+                    currentLine = currentLine.replace(/([+\-*/])/g, ' $1 ').replace(/\s+/g, ' ');
+                }
+
+                resultText.value = history + currentLine;
+                resultText.scrollTop = resultText.scrollHeight;
+            };
+
+            recognition.onerror = (event) => {
+                console.error("Speech recognition error", event.error);
+                if (isTrainingMode) {
+                    trainStatus.textContent = "အသံမကြားရပါ။ ထပ်ပြောကြည့်ပါ။";
+                    resetTrainingMicUI();
+                } else {
+                    statusText.textContent = "အမှားအယွင်းဖြစ်ပေါ်နေပါသည်။ ထပ်မံကြိုးစားပါ။";
+                    stopRecording();
+                }
+            };
+
+            recognition.onend = () => {
+                if (isTrainingMode) {
+                    resetTrainingMicUI();
+                } else {
+                    stopRecording();
+                }
+            };
+
+            function stopRecording() {
+                isRecording = false;
+                micBtn.classList.add('bg-emerald-500', 'hover:bg-emerald-600');
+                micBtn.classList.remove('bg-red-500', 'hover:bg-red-600', 'mic-active');
+                micBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                statusText.textContent = "စတင်ရန် အစိမ်းရောင် မိုက်ခရိုဖုန်းကို နှိပ်ပါ။";
+                statusText.classList.remove('text-red-500');
+            }
+
+            function resetTrainingMicUI() {
+                isRecording = false;
+                trainMicBtn.classList.add('bg-blue-500', 'hover:bg-blue-600');
+                trainMicBtn.classList.remove('bg-red-500', 'hover:bg-red-600', 'training-mic-active');
+                trainMicBtn.innerHTML = '<i class="fas fa-microphone"></i>';
+                if(trainStatus.textContent === "နားထောင်နေပါသည်...") {
+                     trainStatus.textContent = "မိုက်ခလုတ်ကို နှိပ်ပြီး ပြောပါ";
+                }
+            }
+
+            // Main Mic Button Click
+            micBtn.addEventListener('click', () => {
+                if (isRecording) {
+                    recognition.stop();
+                } else {
+                    isTrainingMode = false;
+                    finalTranscript = resultText.value;
+                    if(finalTranscript.length > 0 && !finalTranscript.endsWith('\n\n') && !finalTranscript.endsWith(' ')) {
+                         finalTranscript += ' ';
+                    }
+                    recognition.start();
+                }
+            });
+
+            // Training Mic Button Click
+            trainMicBtn.addEventListener('click', () => {
+                if (isRecording) {
+                    recognition.stop();
+                } else {
+                    isTrainingMode = true;
+                    recognition.start();
+                }
+            });
+
+            // Manual Calculate Button
+            calcBtn.addEventListener('click', () => {
+                let lines = resultText.value.trim().split('\n');
+                let lastLine = lines[lines.length - 1] || '';
+                
+                let exp = lastLine.replace(/[^0-9+\-*/.]/g, '');
+                if (exp.length > 0) {
+                    try {
+                        const cleanExp = exp.replace(/[+\-*/.]$/, '');
+                        const answer = eval(cleanExp);
+                        const formattedAnswer = Number.isInteger(answer) ? answer : parseFloat(answer.toFixed(4));
+                        const readableExp = cleanExp.replace(/([+\-*/])/g, ' $1 ');
+                        const finalEq = `${readableExp} = ${formattedAnswer}`;
+                        
+                        lines[lines.length - 1] = finalEq;
+                        const newText = lines.join('\n') + '\n\n';
+                        
+                        resultText.value = newText;
+                        finalTranscript = newText;
+                        resultText.scrollTop = resultText.scrollHeight;
+                        if(isRecording) recognition.stop();
+                    } catch (e) {
+                        console.error("Manual Calculate Error");
+                    }
+                }
+            });
+
+            copyBtn.addEventListener('click', () => {
+                if (!resultText.value.trim()) return;
+                resultText.select();
+                document.execCommand('copy');
+                
+                messageBox.classList.remove('opacity-0');
+                setTimeout(() => { messageBox.classList.add('opacity-0'); }, 2000);
+            });
+
+            clearBtn.addEventListener('click', () => {
+                resultText.value = '';
+                finalTranscript = '';
+            });
+
+            // Init Default State on Load
+            switchLanguage('en');
+        });
+    </script>
+</body>
+</html>
